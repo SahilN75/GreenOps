@@ -65,3 +65,16 @@ jobs:
           tags: |
             ghcr.io/sahiln75/greenops-api:latest
             ghcr.io/sahiln75/greenops-api:${{ github.sha }}
+
+      
+  deploy:
+    name: Deploy to Kubernetes
+    needs: build-and-publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Deploy GreenOps API
+        run: |
+          kubectl --kubeconfig=/home/ubuntu/.kube/config set image deployment/greenops-api greenops-api=ghcr.io/sahiln75/greenops-api:${{ github.sha }} -n greenops
+          kubectl --kubeconfig=/home/ubuntu/.kube/config rollout status deployment/greenops-api -n greenops --timeout=120s
+
