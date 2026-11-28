@@ -36,10 +36,14 @@ jobs:
       - name: Install Dependencies
         run: pip install -r phase1/application/requirements.txt
 
-      - name: Run Tests
+      - name: Run Phase 1 Tests
         run: |
           cd phase1/application
           python -m pytest -v
+
+      - name: Run Phase 2 Scheduler Tests
+        run: |
+          PYTHONPATH=phase2 python -m unittest discover -s phase2/tests -v
 
   build-and-publish:
     name: Build and Publish Docker Image
