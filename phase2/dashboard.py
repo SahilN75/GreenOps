@@ -1,4 +1,3 @@
-"""Streamlit dashboard for the GreenOps scheduling simulator."""
 from pathlib import Path
 import sys
 import pandas as pd
@@ -7,44 +6,122 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from greenops_scheduler.engine import Slot, Workload, schedule, summarize, reduction_percent
 
-st.set_page_config(page_title="GreenOps | Phase 2", layout="wide")
-st.title("GreenOps — Carbon-aware Scheduling")
-st.caption("Research prototype • scenario-based estimates, not live grid or hardware telemetry")
+from data_sources.open_electricity import fetch_nsw_intensity_series
+from data_sources.ec2_metrics import fetch_cpu_series
+from greenops_scheduler.engine import (
+    Slot, Workload, schedule, summarize, reduction_percent
+)
 
-forecast_df = pd.read_csv(ROOT / "scenarios/carbon_forecast.csv")
+st.set_page_config(page_title="GreenOps | Live Carbon Dashboard", layout="wide")
+st.title("GreenOps — Live Carbon-Aware Scheduler")
+st.caption("Live historical Australian grid data | Open Electricity | NSW1")
+
+def read_memory_usage():
+    values = {}
+    with open("/proc/meminfo") as f:
+        for line in f:
+            key, value = line.split(":", 1)
+            if key in ("MemTotal", "MemAvailable"):
+                values[key] = int(value.strip().split()[0])
+    total = values["MemTotal"]
+    available = values["MemAvailable"]
+    return total, total - available, available
+
+
+try:
+    readings = fetch_nsw_intensity_series(24)
+except Exception as exc:
+    st.error(f"Live carbon data unavailable: {exc}")
+    st.stop()
+
+forecast_df = pd.DataFrame(readings)
+forecast_df["timestamp"] = pd.to_datetime(forecast_df["timestamp"])
+
 workload_df = pd.read_csv(ROOT / "scenarios/workloads.csv")
-slots = [Slot(int(r.slot), float(r.carbon_intensity_g_kwh)) for r in forecast_df.itertuples()]
-workloads = [Workload(str(r.workload_id), int(r.release_slot), int(r.duration_slots),
-                      int(r.deadline_slot), float(r.average_power_w),
-                      str(r.flexible).lower() == "true") for r in workload_df.itertuples()]
-slot_hours = st.sidebar.number_input("Slot duration (hours)", min_value=0.25, max_value=4.0, value=1.0, step=0.25)
+slots = [
+    Slot(i, float(r["carbon_intensity_g_kwh"]))
+    for i, r in enumerate(readings)
+]
+workloads = [
+    Workload(
+        str(r.workload_id), int(r.release_slot), int(r.duration_slots),
+        int(r.deadline_slot), float(r.average_power_w),
+        str(r.flexible).lower() == "true"
+    )
+    for r in workload_df.itertuples()
+]
+
+slot_hours = 5 / 60
 baseline_rows = schedule(workloads, slots, slot_hours, "baseline")
 green_rows = schedule(workloads, slots, slot_hours, "greenops")
-base, green = summarize(baseline_rows), summarize(green_rows)
+base = summarize(baseline_rows)
+green = summarize(green_rows)
 reduction = reduction_percent(base["carbon_g"], green["carbon_g"])
 
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Baseline emissions", f'{base["carbon_g"]:.2f} gCO₂e')
-c2.metric("GreenOps emissions", f'{green["carbon_g"]:.2f} gCO₂e')
-c3.metric("Estimated reduction", "N/A" if reduction is None else f"{reduction:.2f}%")
-c4.metric("SLA misses", f'{green["sla_misses"]} / {green["workloads"]}')
+latest = readings[-1]
+a, b, c, d = st.columns(4)
+a.metric("Latest NSW grid intensity", f'{latest["carbon_intensity_g_kwh"]:.2f} gCO₂e/kWh')
+b.metric("Baseline emissions", f'{base["carbon_g"]:.4f} gCO₂e')
+c.metric("GreenOps emissions", f'{green["carbon_g"]:.4f} gCO₂e')
+d.metric("Estimated reduction", "N/A" if reduction is None else f"{reduction:.2f}%")
 
-st.subheader("Carbon-intensity scenario")
-st.line_chart(forecast_df.set_index("slot")["carbon_intensity_g_kwh"])
-st.subheader("Schedule comparison")
+st.caption(f'Latest reading: {latest["timestamp"]} | Region: NSW1 | Source: {latest["source"]}')
+
+
+st.subheader("EC2 instance telemetry")
+try:
+    cpu_readings = fetch_cpu_series(1)
+    if cpu_readings:
+        cpu_df = pd.DataFrame(cpu_readings)
+        cpu_df["timestamp"] = pd.to_datetime(cpu_df["timestamp"])
+        latest_cpu = cpu_readings[-1]["cpu_utilization_percent"]
+        total_mb, used_mb, available_mb = read_memory_usage()
+
+        m1, m2, m3 = st.columns(3)
+        m1.metric("EC2 CPU utilization", f"{latest_cpu:.2f}%")
+        m2.metric("Memory used", f"{used_mb / 1024:.0f} MB")
+        m3.metric("Memory available", f"{available_mb / 1024:.0f} MB")
+
+        st.line_chart(cpu_df.set_index("timestamp")["cpu_utilization_percent"])
+        st.caption("CPU: AWS CloudWatch, five-minute averages. Memory: guest OS snapshot.")
+    else:
+        st.info("No CloudWatch CPU readings available yet.")
+except Exception as exc:
+    st.warning(f"EC2 telemetry unavailable: {exc}")
+
+
+st.subheader("Real NSW grid carbon intensity — latest 24 five-minute readings")
+st.line_chart(forecast_df.set_index("timestamp")["carbon_intensity_g_kwh"])
+
+st.subheader("Baseline vs GreenOps")
 comparison = pd.DataFrame([
-    {"strategy": "Baseline", **base},
-    {"strategy": "GreenOps", **green},
+    {"Strategy": "Baseline", "Emissions (gCO₂e)": base["carbon_g"]},
+    {"Strategy": "GreenOps", "Emissions (gCO₂e)": green["carbon_g"]},
 ])
-st.plotly_chart(px.bar(comparison, x="strategy", y="carbon_g", color="strategy",
-                       title="Estimated emissions by strategy"), use_container_width=True)
-st.subheader("Per-workload decisions")
-detail = pd.DataFrame([
-    {"strategy": name, **row}
-    for name, rows in [("Baseline", baseline_rows), ("GreenOps", green_rows)]
-    for row in rows
-])
-st.dataframe(detail, use_container_width=True, hide_index=True)
-st.info("Assumptions: one abstract execution lane; constant average power per workload; supplied synthetic carbon-intensity profile; consecutive time slots; flexible jobs may be delayed only within release/deadline bounds. No real electricity or carbon measurements are claimed.")
+st.plotly_chart(
+    px.bar(comparison, x="Strategy", y="Emissions (gCO₂e)",
+           title="Estimated workload emissions"),
+    use_container_width=True
+)
+
+st.subheader("Scheduling results")
+x, y, z = st.columns(3)
+x.metric("Workloads scheduled", f'{green["scheduled"]}/{green["workloads"]}')
+y.metric("SLA misses", green["sla_misses"])
+z.metric("Estimated energy", f'{green["energy_kwh"]:.6f} kWh')
+
+details = pd.DataFrame(
+    [{"Strategy": name, **row}
+     for name, rows in [("Baseline", baseline_rows), ("GreenOps", green_rows)]
+     for row in rows]
+)
+st.dataframe(details, use_container_width=True, hide_index=True)
+
+st.warning(
+    "Grid intensity uses real historical NSW readings from Open Electricity. "
+    "These are not future forecasts. Workload power values are assumed inputs, "
+    "not measured EC2 power consumption. Emissions are estimates."
+)
+if st.button("Refresh live readings"):
+    st.rerun()
