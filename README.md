@@ -55,3 +55,4 @@ See [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md) and [`docs/ARCHITECTURE.md`](
 
 Deployment performance testing
 New test
+RollingUpdate
