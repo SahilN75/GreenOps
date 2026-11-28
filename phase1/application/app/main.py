@@ -5,14 +5,18 @@ from uuid import uuid4
 from pathlib import Path
 import sys
 
-# Make the shared Phase 2 scheduler importable both locally and in the API image.
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-for _candidate in (_REPO_ROOT / "phase2", Path("/app/phase2")):
-    if _candidate.exists():
+# Find the shared Phase 2 package in both the repository and API container.
+for _parent in Path(__file__).resolve().parents:
+    _candidate = _parent / "phase2"
+    if (_candidate / "greenops_scheduler").is_dir():
         sys.path.insert(0, str(_candidate))
         break
+else:
+    _container_package = Path("/app/phase2")
+    if (_container_package / "greenops_scheduler").is_dir():
+        sys.path.insert(0, str(_container_package))
 
-from greenops_scheduler.engine import Workload, Slot, schedule, summarize, reduction_percent
+from greenops_scheduler.engine import Workload, Slot, schedule, summarize
 
 app = FastAPI(
     title="GreenOps Platform API",
