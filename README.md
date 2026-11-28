@@ -2,60 +2,47 @@
 
 **A Cloud-Native Platform for Energy-Efficient and SLA-Aware Workload Scheduling**
 
-GreenOps is project that combines a cloud-hosted developer platform with an energy- and carbon-aware workload scheduling prototype. The project is organized into two phases:
+GreenOps combines a cloud-hosted application platform with a research prototype for carbon-aware, deadline-constrained workload scheduling.
 
-- **Phase 1 — Cloud platform foundation:** infrastructure automation, containerized applications, CI/CD, Kubernetes deployment, a developer portal, and monitoring.
-- **Phase 2 — Sustainable scheduling:** workload modelling, energy and carbon estimation, SLA-aware scheduling, optimization experiments, and a sustainability dashboard.
+## Project phases
+
+### Phase 1 — Cloud platform foundation
+- FastAPI application packaged with Docker.
+- GitHub Actions tests, GHCR image publication, and Kubernetes deployment to K3s.
+- CI/CD test and image-build jobs run in parallel.
+- Latest recorded full pipeline duration: **59 seconds** (GitHub Actions run #19; timing is run-dependent).
+
+### Phase 2 — Sustainable scheduling prototype
+- Workload model with release time, duration, deadline, power estimate, and flexibility.
+- Earliest-feasible baseline and carbon-aware scheduling heuristic.
+- SLA-miss reporting, energy and CO2e estimation, reproducible scenario inputs.
+- Streamlit dashboard and automated unit tests.
+
+See [Phase 2 README](phase2/README.md) and [Phase 2 report](phase2/REPORT.md).
 
 ## Research foundation
 
-The base paper is:
+The intended reference is *A Comprehensive Model for Energy-Efficient and SLA-Aware Task Scheduling in the Cloud–Edge Computing Continuum*, IEEE Transactions on Sustainable Computing, Early Access.
 
-> *A Comprehensive Model for Energy-Efficient and SLA-Aware Task Scheduling in the Cloud–Edge Computing Continuum*, IEEE Transactions on Sustainable Computing, Early Access.
-
-## Proposed implementation direction
-
-The infrastructure is intended to be cloud-hosted. Cloud/edge/fog tiers, renewable generation, and battery behaviour may initially be represented as logical simulation inputs rather than physical edge devices or batteries. The final scope will be confirmed after extracting the paper's model.
-
-Potential technologies (subject to free-tier and compatibility checks):
-
-- Cloud VM: OCI Always Free, subject to region capacity and current terms
-- Containerization: Docker
-- Orchestration: K3s/Kubernetes
-- CI/CD: GitHub Actions
-- Container registry: GitHub Container Registry (GHCR)
-- Infrastructure as Code: Terraform
-- Backend: Python/FastAPI
-- Developer portal: Streamlit
-- Monitoring: Prometheus/Grafana
-- Optimization: Python MILP solver and NSGA-II library, selected after paper review
+**Research limitation:** the current Phase 2 code is a transparent heuristic prototype. It has not been verified as an implementation of the paper's exact MILP/NSGA-II formulation. The bundled carbon profile and workload inputs are synthetic, and energy values are estimates—not live grid data or hardware measurements. Review the full paper and replace/calibrate inputs before making research-performance claims.
 
 ## Repository layout
 
 ```text
-phase1/       Cloud platform, CI/CD, Kubernetes, platform portal, monitoring
-phase2/       Workload, energy, carbon, optimization, scheduler, dashboard
-research/     Base paper notes, literature review, methodology
- docs/        Architecture and project planning documents
+phase1/       Cloud platform, CI/CD, Kubernetes and application
+phase2/       Scheduler, scenario inputs, tests, dashboard and report
+research/     Paper notes and literature review (to be completed)
+docs/         Project plan and architecture
 ```
 
-## Project status
+## Run Phase 2 locally
 
-**Current milestone:** repository foundation and research extraction.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r phase2/requirements.txt
+python -m unittest discover -s phase2/tests -v
+streamlit run phase2/dashboard.py
+```
 
-Not yet implemented: cloud resources, CI/CD workflows, Kubernetes workloads, optimization algorithms, or emissions calculations.
-
-## Responsible evaluation
-
-All reported energy and carbon values must state their source, assumptions, units, and whether they are measured or estimated. Baseline and optimized schedulers must be compared using the same workload inputs and evaluation conditions. SLA violations and scheduling delay must be reported alongside energy and emissions.
-
-## Getting started
-
-See [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). The exact algorithm design is intentionally pending full-paper review.
-
-Deployment performance testing
-
-new test
-New test
-RollingUpdate
-final below 30s
+Phase 2 scheduler tests are also included in GitHub Actions.
