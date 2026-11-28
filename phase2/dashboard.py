@@ -116,7 +116,7 @@ details = pd.DataFrame(
      for name, rows in [("Baseline", baseline_rows), ("GreenOps", green_rows)]
      for row in rows]
 )
-st.dataframe(details, use_container_width=True, hide_index=True)
+st.dataframe(details, width="stretch", hide_index=True)
 
 st.warning(
     "Grid intensity uses real historical NSW readings from Open Electricity. "
