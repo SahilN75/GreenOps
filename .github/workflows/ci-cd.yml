@@ -73,7 +73,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      
   deploy:
     name: Deploy to Kubernetes
     needs: build-and-publish
@@ -82,6 +81,9 @@ jobs:
     steps:
       - name: Deploy GreenOps API
         run: |
-          kubectl --kubeconfig=/home/ubuntu/.kube/config set image deployment/greenops-api greenops-api=ghcr.io/sahiln75/greenops-api:${{ github.sha }} -n greenops
-          kubectl --kubeconfig=/home/ubuntu/.kube/config rollout status deployment/greenops-api -n greenops --timeout=120s
+            echo "Starting image update..."
+            time kubectl --kubeconfig=/home/ubuntu/.kube/config set image deployment/greenops-api greenops-api=ghcr.io/sahiln75/greenops-api:${{ github.sha }} -n greenops
+
+            echo "Waiting for rollout..."
+            time kubectl --kubeconfig=/home/ubuntu/.kube/config rollout status deployment/greenops-api -n greenops --timeout=120s
 
