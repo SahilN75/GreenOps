@@ -1,0 +1,7 @@
+scenario,strategy,workloads,scheduled,sla_misses,energy_kwh,carbon_g,average_wait_slots,runtime_ms
+A_high_carbon_variation,baseline,3,3,0,0.48,241.0,0.667,0.0917
+A_high_carbon_variation,greenops,3,3,0,0.48,173.5,2.667,0.0406
+B_workload_contention,baseline,5,5,0,0.96,342.6,2.6,0.062
+B_workload_contention,greenops,5,5,0,0.96,363.4,4.2,0.0614
+C_tight_deadlines,baseline,4,4,0,0.77,308.75,3.0,0.0322
+C_tight_deadlines,greenops,4,3,1,0.59,245.15,2.333,0.0258

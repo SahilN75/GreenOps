@@ -1,0 +1,77 @@
+{
+  "A_high_carbon_variation": {
+    "reduction_percent": 28.01,
+    "baseline": {
+      "scenario": "A_high_carbon_variation",
+      "strategy": "baseline",
+      "workloads": 3,
+      "scheduled": 3,
+      "sla_misses": 0,
+      "energy_kwh": 0.48,
+      "carbon_g": 241.0,
+      "average_wait_slots": 0.667,
+      "runtime_ms": 0.0917
+    },
+    "greenops": {
+      "scenario": "A_high_carbon_variation",
+      "strategy": "greenops",
+      "workloads": 3,
+      "scheduled": 3,
+      "sla_misses": 0,
+      "energy_kwh": 0.48,
+      "carbon_g": 173.5,
+      "average_wait_slots": 2.667,
+      "runtime_ms": 0.0406
+    }
+  },
+  "B_workload_contention": {
+    "reduction_percent": -6.07,
+    "baseline": {
+      "scenario": "B_workload_contention",
+      "strategy": "baseline",
+      "workloads": 5,
+      "scheduled": 5,
+      "sla_misses": 0,
+      "energy_kwh": 0.96,
+      "carbon_g": 342.6,
+      "average_wait_slots": 2.6,
+      "runtime_ms": 0.062
+    },
+    "greenops": {
+      "scenario": "B_workload_contention",
+      "strategy": "greenops",
+      "workloads": 5,
+      "scheduled": 5,
+      "sla_misses": 0,
+      "energy_kwh": 0.96,
+      "carbon_g": 363.4,
+      "average_wait_slots": 4.2,
+      "runtime_ms": 0.0614
+    }
+  },
+  "C_tight_deadlines": {
+    "reduction_percent": 20.6,
+    "baseline": {
+      "scenario": "C_tight_deadlines",
+      "strategy": "baseline",
+      "workloads": 4,
+      "scheduled": 4,
+      "sla_misses": 0,
+      "energy_kwh": 0.77,
+      "carbon_g": 308.75,
+      "average_wait_slots": 3.0,
+      "runtime_ms": 0.0322
+    },
+    "greenops": {
+      "scenario": "C_tight_deadlines",
+      "strategy": "greenops",
+      "workloads": 4,
+      "scheduled": 3,
+      "sla_misses": 1,
+      "energy_kwh": 0.59,
+      "carbon_g": 245.15,
+      "average_wait_slots": 2.333,
+      "runtime_ms": 0.0258
+    }
+  }
+}

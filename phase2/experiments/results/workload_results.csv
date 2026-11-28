@@ -1,0 +1,9 @@
+strategy,workload_id,status,start_slot,finish_slot,energy_kwh,carbon_g,avg_intensity_g_kwh
+baseline,critical-api,SCHEDULED,0,2,0.09,45.9,510.0
+baseline,batch-a,SCHEDULED,2,4,0.15,67.5,450.0
+baseline,batch-b,SCHEDULED,4,7,0.33,119.9,363.333
+baseline,batch-c,SCHEDULED,7,9,0.18,67.05,372.5
+greenops,critical-api,SCHEDULED,0,2,0.09,45.9,510.0
+greenops,batch-a,SCHEDULED,6,8,0.15,52.125,347.5
+greenops,batch-b,SCHEDULED,3,6,0.33,129.8,393.333
+greenops,batch-c,SCHEDULED,16,18,0.18,72.45,402.5

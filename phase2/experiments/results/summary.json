@@ -1,0 +1,28 @@
+{
+  "commit": "d45a56d37012a2d20f8f59ca37fa3e9a6b508de0",
+  "workload_file": "phase2/scenarios/workloads.csv",
+  "carbon_file": "phase2/scenarios/carbon_forecast.csv",
+  "slot_hours": 1.0,
+  "input_type": "synthetic demonstration data",
+  "strategies": {
+    "baseline": {
+      "workloads": 4,
+      "scheduled": 4,
+      "sla_misses": 0,
+      "energy_kwh": 0.75,
+      "carbon_g": 300.35,
+      "runtime_ms": 0.1296,
+      "average_wait_slots": 1.75
+    },
+    "greenops": {
+      "workloads": 4,
+      "scheduled": 4,
+      "sla_misses": 0,
+      "energy_kwh": 0.75,
+      "carbon_g": 300.275,
+      "runtime_ms": 0.0543,
+      "average_wait_slots": 4.75
+    }
+  },
+  "emissions_reduction_percent": 0.02
+}
