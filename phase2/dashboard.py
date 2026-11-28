@@ -3,6 +3,7 @@ import sys
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+from streamlit_autorefresh import st_autorefresh
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
@@ -14,6 +15,8 @@ from greenops_scheduler.engine import (
 )
 
 st.set_page_config(page_title="GreenOps | Live Carbon Dashboard", layout="wide")
+
+st_autorefresh(interval=60_000, key="greenops_refresh")
 st.title("GreenOps — Live Carbon-Aware Scheduler")
 st.caption("Live historical Australian grid data | Open Electricity | NSW1")
 
