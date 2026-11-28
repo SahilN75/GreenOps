@@ -102,7 +102,7 @@ comparison = pd.DataFrame([
 st.plotly_chart(
     px.bar(comparison, x="Strategy", y="Emissions (gCO₂e)",
            title="Estimated workload emissions"),
-    use_container_width=True
+    width="stretch"
 )
 
 st.subheader("Scheduling results")
