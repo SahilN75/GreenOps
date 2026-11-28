@@ -54,3 +54,4 @@ All reported energy and carbon values must state their source, assumptions, unit
 See [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). The exact algorithm design is intentionally pending full-paper review.
 
 Deployment performance testing
+New test
