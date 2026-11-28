@@ -1,13 +1,23 @@
-
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from datetime import datetime, timezone
 from uuid import uuid4
+from pathlib import Path
+import sys
+
+# Make the shared Phase 2 scheduler importable both locally and in the API image.
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+for _candidate in (_REPO_ROOT / "phase2", Path("/app/phase2")):
+    if _candidate.exists():
+        sys.path.insert(0, str(_candidate))
+        break
+
+from greenops_scheduler.engine import Workload, Slot, schedule, summarize, reduction_percent
 
 app = FastAPI(
     title="GreenOps Platform API",
     description="Cloud-native platform for energy-efficient workload scheduling",
-    version="1.0.0"
+    version="2.0.0"
 )
 
 deployments = {}
@@ -18,12 +28,30 @@ class DeploymentRequest(BaseModel):
     cpu_cores: float = Field(gt=0, le=4)
     memory_mb: int = Field(gt=0, le=8192)
 
+class WorkloadInput(BaseModel):
+    workload_id: str = Field(min_length=1)
+    release_slot: int = Field(ge=0)
+    duration_slots: int = Field(ge=1)
+    deadline_slot: int = Field(ge=1)
+    average_power_w: float = Field(gt=0)
+    flexible: bool = True
+
+class CarbonSlotInput(BaseModel):
+    index: int = Field(ge=0)
+    carbon_intensity: float = Field(ge=0)
+
+class ScheduleRequest(BaseModel):
+    workloads: list[WorkloadInput] = Field(min_length=1)
+    slots: list[CarbonSlotInput] = Field(min_length=1)
+    slot_hours: float = Field(default=1.0, gt=0, le=24)
+    strategy: str = Field(default="greenops", pattern="^(baseline|greenops)$")
+
 @app.get("/")
 def home():
     return {
         "project": "GreenOps",
         "message": "GreenOps Platform API is running",
-        "version": "1.0.0"
+        "version": "2.0.0"
     }
 
 @app.get("/health")
@@ -40,13 +68,29 @@ def platform_info():
         "architecture": "Cloud-Native",
         "backend": "FastAPI",
         "scheduling": "Energy and SLA Aware",
-        "phase": 1
+        "phase": 2
     }
+
+@app.post("/api/v1/schedule")
+def schedule_workloads(request: ScheduleRequest):
+    """Run the shared Phase 2 carbon-aware scheduler through the API."""
+    try:
+        workloads = [Workload(**item.model_dump()) for item in request.workloads]
+        slots = [Slot(**item.model_dump()) for item in request.slots]
+        rows = schedule(workloads, slots, slot_hours=request.slot_hours,
+                        strategy=request.strategy)
+        return {
+            "strategy": request.strategy,
+            "slot_hours": request.slot_hours,
+            "summary": summarize(rows),
+            "schedule": rows
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 @app.post("/api/v1/deployments", status_code=201)
 def create_deployment(request: DeploymentRequest):
     deployment_id = str(uuid4())
-
     deployment = {
         "deployment_id": deployment_id,
         "application_name": request.application_name,
@@ -56,26 +100,16 @@ def create_deployment(request: DeploymentRequest):
         "status": "PENDING",
         "created_at": datetime.now(timezone.utc).isoformat()
     }
-
     deployments[deployment_id] = deployment
-
     return deployment
 
 @app.get("/api/v1/deployments")
 def list_deployments():
-    return {
-        "total": len(deployments),
-        "deployments": list(deployments.values())
-    }
+    return {"total": len(deployments), "deployments": list(deployments.values())}
 
 @app.get("/api/v1/deployments/{deployment_id}")
 def get_deployment(deployment_id: str):
     deployment = deployments.get(deployment_id)
-
     if not deployment:
-        raise HTTPException(
-            status_code=404,
-            detail="Deployment not found"
-        )
-
+        raise HTTPException(status_code=404, detail="Deployment not found")
     return deployment
