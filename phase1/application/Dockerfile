@@ -1,13 +1,12 @@
-
 FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY requirements.txt .
-
+COPY phase1/application/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt
 
-COPY app ./app
+COPY phase1/application/app ./app
+COPY phase2 ./phase2
 
 EXPOSE 8000
 
